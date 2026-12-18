@@ -7,8 +7,11 @@ background, a smaller purple rectangle, and some yellow text. The test also has 
 rotating the screen content.
 """
 
+import sys
+
 import board
 import displayio
+import supervisor
 import terminalio
 from adafruit_display_text import label
 from fourwire import FourWire
@@ -33,8 +36,11 @@ scale = 2 if rotation in {0, 180} else 3
 x = 50 if rotation in {0, 180} else 37
 y = 140 if rotation in {0, 180} else 120
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 spi = board.SPI()
 tft_cs = board.D20
 tft_dc = board.D21
@@ -51,6 +57,9 @@ display = ST7789(
     bgr=True,
     invert=True,
 )
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # set the backlight
 # minimum value 0.001 (0.000 would be off), maximum value 1.000
