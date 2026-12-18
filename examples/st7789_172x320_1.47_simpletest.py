@@ -6,8 +6,11 @@ This test will initialize the display using displayio and draw a solid green
 background, a smaller purple rectangle, and some yellow text.
 """
 
+import sys
+
 import board
 import displayio
+import supervisor
 import terminalio
 from adafruit_display_text import label
 from fourwire import FourWire
@@ -17,8 +20,11 @@ from adafruit_st7789 import ST7789
 BORDER_WIDTH = 28
 TEXT_SCALE = 3
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 # built-in, silkscreen labelled SPI bus
 spi = board.SPI()
@@ -39,6 +45,9 @@ tft_rst = board.D9
 display_bus = FourWire(spi, command=tft_dc, chip_select=tft_cs, reset=tft_rst)
 
 display = ST7789(display_bus, width=320, height=172, colstart=34, rotation=270)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Make the display context
 splash = displayio.Group()

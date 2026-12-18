@@ -6,9 +6,12 @@ This test will initialize the display using displayio and draw a solid green
 background, a smaller purple rectangle, and some yellow text.
 """
 
+import sys
+
 import board
 import busio
 import displayio
+import supervisor
 import terminalio
 from adafruit_display_text import label
 from fourwire import FourWire
@@ -22,8 +25,11 @@ BACKGROUND_COLOR = 0x00FF00  # Bright Green
 FOREGROUND_COLOR = 0xAA0088  # Purple
 TEXT_COLOR = 0xFFFF00
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 tft_cs = board.GP17
 tft_dc = board.GP16
@@ -43,6 +49,9 @@ display = ST7789(
     colstart=53,
     backlight_pin=backlight,
 )
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Set the backlight
 display.brightness = 0.8
